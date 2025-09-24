@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IP Data Entry System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <a href="main.html" class="back-link">
+                 ← Back to Dashboard
+            </a>
+            <h1>Add to Database</h1>
+            <p>Add new cases, patents, trademarks, and inventors to your IP database</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('cases')"> Cases</button>
+            <button class="tab" onclick="showTab('patents')">Patents</button>
+            <button class="tab" onclick="showTab('trademarks')">Trademarks</button>
+            <button class="tab" onclick="showTab('inventors')">Inventors</button>
+            <button class="tab" onclick="showTab('publications')">Publication</button>
+        </div>
+
+        <div class="form-container">
+            <div id="alert-container"></div>
+
+            <!-- Cases Form -->
+            <div id="cases-tab" class="tab-content active">
+                <div class="section-title">Add New Case</div>
+                <form id="case-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="case_number">Case Number <span class="required">*</span></label>
+                            <input type="text" id="case_number" name="case_number" class="form-control" required>
+                            <div class="help-text">Unique identifier for this case</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="country">Country <span class="required">*</span></label>
+                            <select id="country" name="country" class="form-control" required>
+                                <option value="">Select Country</option>
+                                <option value="USA">United States</option>
+                                <option value="Canada">Canada</option>
+                                <option value="UK">United Kingdom</option>
+                                <option value="Germany">Germany</option>
+                                <option value="Japan">Japan</option>
+                                <option value="China">China</option>
+                                <option value="France">France</option>
+                                <option value="Australia">Australia</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="case_type">Case Type <span class="required">*</span></label>
+                            <select id="case_type" name="case_type" class="form-control" required>
+                                <option value="">Select Type</option>
+                                <option value="Patent">Patent</option>
+                                <option value="Trademark">Trademark</option>
+                                <option value="Copyright">Copyright</option>
+                                <option value="Trade Secret">Trade Secret</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="case_state">Case State</label>
+                            <select id="case_state" name="case_state" class="form-control">
+                                <option value="Active">Active</option>
+                                <option value="Pending">Pending</option>
+                                <option value="Closed">Closed</option>
+                                <option value="On Hold">On Hold</option>
+                            </select>
+                        </div>  
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="resetForm('case-form')">Clear Form</button>
+                        <button type="submit" class="btn btn-primary">Save Case</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Patents Form -->
+            <div id="patents-tab" class="tab-content">
+                <div class="section-title">Add New Patent</div>
+                <form id="patent-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <!-- <label for="patent_case_id">Case ID <span class="required">*</span></label>
+                            <select id="patent_case_id" name="case_id" class="form-control" required>
+                                <option value="">Select Case</option> -->
+                                <!-- Will be populated dynamically -->
+                            <!-- </select> -->
+                            <label for="case_number">Case Number <span class="required">*</span></label>
+                            <input type="text" id="case_number" name="case_number" class="form-control" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="patent_name">Patent Name <span class="required">*</span></label>
+                            <input type="text" id="patent_name" name="patent_name" class="form-control" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="application_number">Application Number <span class="required">*</span></label>
+                            <input type="text" id="application_number" name="application_number" class="form-control">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="patent_number">Patent Number</label>
+                            <input type="text" id="patent_number" name="patent_number" class="form-control">
+                            <div class="help-text">Leave empty if not yet issued</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="patent_status">Status <span class="required">*</span></label>
+                            <input type="text" id="patent_status" name="status" class="form-control">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="sub_case">Sub Case</label>
+                            <input type="text" id="sub_case" name="sub_case" class="form-control">
+                            <div class="help-text">Related sub-case identifier (if any)</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="patent_assignee">Assignee</label>
+                            <input type="text" id="patent_assignee" name="assignee" class="form-control">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="filing_date">Filing Date</label>
+                            <input type="date" id="filing_date" name="filing_date" class="form-control">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="issue_date">Issue Date</label>
+                            <input type="date" id="issue_date" name="issue_date" class="form-control">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="expiration_date">Expiration Date</label>
+                            <input type="date" id="expiration_date" name="expiration_date" class="form-control">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="priority_date">Priority Date</label>
+                            <input type="date" id="priority_date" name="priority_date" class="form-control">
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="patent_notes">Notes</label>
+                            <textarea id="patent_notes" name="notes" class="form-control" 
+                                     placeholder="Additional notes about this patent"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="resetForm('patent-form')">Clear Form</button>
+                        <button type="submit" class="btn btn-primary">Save Patent</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Trademarks Form -->
+            <div id="trademarks-tab" class="tab-content">
+                <div class="section-title">Add New Trademark</div>
+                <form id="trademark-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <!-- <label for="trademark_case_id">Case ID <span class="required">*</span></label>
+                            <select id="trademark_case_id" name="case_id" class="form-control" required>
+                                <option value="">Select Case</option> -->
+                                <!-- Will be populated dynamically -->
+                            <!-- </select> -->
+                            <label for="case_number">Case Number <span class="required">*</span></label>
+                            <input type="text" id="case_number" name="case_number" class="form-control" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="trademark_name">Trademark Name <span class="required">*</span></label>
+                            <input type="text" id="trademark_name" name="trademark_name" class="form-control" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="trademark_application_number">Application Number</label>
+                            <input type="text" id="trademark_application_number" name="application_number" class="form-control">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="registration_number">Registration Number</label>
+                            <input type="text" id="registration_number" name="registration_number" class="form-control">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="trademark_status">Status <span class="required">*</span></label>
+                            <select id="trademark_status" name="status" class="form-control" required>
+                                <option value="Pending">Pending</option>
+                                <option value="Active">Active</option>
+                                <option value="Expired">Expired</option>
+                                <option value="Abandoned">Abandoned</option>
+                                <option value="Rejected">Rejected</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="trademark_filing_date">Filing Date</label>
+                            <input type="date" id="trademark_filing_date" name="filing_date" class="form-control">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="trademark_registration_date">Registration Date</label>
+                            <input type="date" id="trademark_registration_date" name="registration_date" class="form-control">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="next_renewal_deadline">Next Renewal Deadline</label>
+                            <input type="date" id="next_renewal_deadline" name="next_renewal_deadline" class="form-control">
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="trademark_image">Trademark Image/Logo URL</label>
+                            <input type="url" id="trademark_image" name="trademark_image" class="form-control" 
+                                   placeholder="https://example.com/logo.png">
+                            <div class="help-text">Optional: URL to trademark image or logo</div>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="resetForm('trademark-form')">Clear Form</button>
+                        <button type="submit" class="btn btn-primary">Save Trademark</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Inventors -->
+            <div id="inventors-tab" class="tab-content">
+                <div class="section-title">Add Inventors</div>
+                <form id="inventor-form">
+                   
+                        <div class="form-group">
+                            <label for="patent_number">Patent Number<span class="required">*</span></label>
+                            <input type="text" id="patent_number" name="patent_number" class="form-control" required>
+                        </div>
+                        <br>
+                        <div class="form-group">
+                            <div id="inventors-container">
+                                    <label for="inventors">Inventors<span class="required">*</span></label>
+                                <div class="inventor-entry">
+                                    
+                                    <input type="text" name="inventor_name[]" placeholder="Inventor Name" class="form-control" required>
+                                    <input type="checkbox" name="lead_inventor[]" value="0"> Lead Inventor
+                                </div>
+                                <br>
+                               
+                            </div>
+                            
+                            <button type="button" class="btn btn-secondary" style="width:35%; float:left;"  onclick="addInventor()">Add Another Inventor</button> 
+                            
+                        </div>
+                   
+                    <div class="form-actions">
+                            <button type="button" class="btn btn-secondary" onclick="resetForm('inventor-form')">Clear Form</button>
+                            <button type="submit" class="btn btn-primary">Save Inventors</button>
+                        </div>
+                </form>
+            </div>
+
+            <!-- Publication -->
+            <div id="publications-tab" class="tab-content">
+                <div class="section-title">Add New Inventor</div>
+                <form id="publication-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="patent_number">Patent Number<span class="required">*</span></label>
+                            <input type="text" id="patent_number" name="patent_number" class="form-control" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="publication_number">Publication Number<span class="required">*</span></label>
+                            <input type="text" id="publication_number" name="patent_number" class="form-control" required>
+                        </div>
+                    
+
+                        <div class="form-group">
+                                <label for="publication_date">Publication Date<span class="required">*</span></label>
+                                <input type="date" id="publication_date" name="publication_date" class="form-control">
+                            </div>
+
+                        <div class="form-group">
+                                <label for="publication_type">Publication Type</label>
+                                <input type="text" id="publication_type" name="publication_type" class="form-control">
+                            </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="resetForm('inventor-form')">Clear Form</button>
+                        <button type="submit" class="btn btn-primary">Save Inventor</button>
+                    </div>
+                </form>
+            </div>
+
+
+        </div>
+    </div>
+
+</body>
+
+</html>
