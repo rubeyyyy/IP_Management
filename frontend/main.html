@@ -47,8 +47,8 @@
                         <button class="query-btn" onclick="runPresetQuery('expiringSoon')">
                             Expiring Soon
                         </button>
-                        <button class="query-btn" onclick="runPresetQuery('trademarksByCountry')">
-                            Trademarks by Country
+                        <button class="query-btn" onclick="runPresetQuery('PatentsByCountry')">
+                            Patents by Country
                         </button>
                         <button class="query-btn" onclick="runPresetQuery('topInventors')">
                             Top Inventors
@@ -88,18 +88,18 @@
                 </div>
 
                 <div class="query-section">
-                    <h3>Detailed Search</h3>
-                    <input type="text" class="query-input" id="detailSearch" placeholder="Enter case number...">
+                    <h3>Search by Case Number or Patent Number</h3>
+                    <input type="text" class="query-input" id="detailSearch" placeholder="Enter case number or patent number">
                     <button class="execute-btn" onclick="runDetailedSearch()">Search All Related</button>
                 </div>
 
-                <div class="custom-query">
+                <!-- <div class="custom-query">
                     <h3>Advanced SQL Query</h3>
                     <textarea class="query-input" id="sqlQuery" rows="4" placeholder="Enter your SQL query here..."></textarea>
                     <button class="execute-btn" onclick="runSQLQuery()">
                         Run SQL
                     </button>
-                </div>
+                </div> -->
             </div>
 
             <div class="results-panel">
@@ -114,6 +114,8 @@
             </div>
         </div>
     </div>
+
+    <script src="main_script.js"></script>
 </body>
 </html>
 
