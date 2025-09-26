@@ -3,3 +3,7 @@ ip/
 
 #Database
 db/
+
+
+#pycache
+backend/__pycache__/
