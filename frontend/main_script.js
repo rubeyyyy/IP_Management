@@ -88,28 +88,6 @@
             }, 1000);
         }
 
-        function runCustomQuery() {
-            const table = document.getElementById('tableSelect').value;
-            const searchTerm = document.getElementById('searchTerm').value;
-            const status = document.getElementById('statusFilter').value;
-
-            if (!table) {
-                alert('Please select a table first');
-                return;
-            }
-
-            showLoading();
-            
-            // Simulate custom query
-            setTimeout(() => {
-                const mockResults = [
-                    { name: `Sample ${table} 1`, status: status || 'Active', date: '2024-01-15' },
-                    { name: `Sample ${table} 2`, status: status || 'Pending', date: '2024-02-20' }
-                ];
-                
-                displayResults(mockResults, ['Name', 'Status', 'Date']);
-            }, 1200);
-        }
 
         function runSQLQuery() {
             const sqlQuery = document.getElementById('sqlQuery').value.trim();
@@ -334,4 +312,53 @@ async function runPresetQuery(queryType) {
 }
 
 
-    
+// Run custon query
+
+async function runCustomQuery() {
+    const table = document.getElementById('tableSelect').value;
+    const searchTerm = document.getElementById('searchTerm').value;
+    const status = document.getElementById('statusFilter').value;
+
+    if (!table) {
+        alert('Please select a table first');
+        return;
+    }
+
+    showLoading();
+
+    try {
+        const url = new URL("http://localhost:5000/custom_query");
+        url.searchParams.append("table", table);
+        if (searchTerm) url.searchParams.append("search_term", searchTerm);
+        if (status) url.searchParams.append("status", status);
+
+        const response = await fetch(url);
+        const result = await response.json();
+
+        if (result.error) {
+            alert("Error: " + result.error);
+            hideLoading();
+            return;
+        }
+
+        // Extract rows and columns from API response
+        const rows = result.data || [];
+        const columns = result.columns || [];
+
+        // Reformat to your displayResults format
+        const formatted = rows.map(r => {
+            return {
+                name: r.name || r.title || r.case_number || r.inventor || "N/A",
+                status: r.status || "N/A",
+                date: r.filing_date || r.created_at || r.updated_at || "N/A"
+            };
+        });
+
+        displayResults(formatted, ['Name', 'Status', 'Date']);
+    } catch (err) {
+        console.error("Error:", err);
+        alert("Something went wrong. Check console.");
+    } finally {
+        hideLoading();
+    }
+}
