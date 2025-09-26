@@ -665,6 +665,32 @@ def get_Patents_by_country():
     # Return only the data part, which is already a list of dicts
     return result["data"]
 
+@app.get("/custom_query")
+def custom_query(
+    table: str = Query(..., description="Table to search"),
+    search_term: Optional[str] = Query(None, description="Search term"),
+    status: Optional[str] = Query(None, description="Status filter"),
+):
+    if table not in ["patents", "trademarks", "cases", "inventors"]:
+        return {"error": "Invalid table"}
+
+    # Build query dynamically
+    query = f"SELECT * FROM {table} WHERE 1=1"
+    params = []
+
+    if search_term:
+        query += " AND ("
+        query += " OR ".join([f"{col} LIKE ?" for col in ["name", "title", "case_number", "inventor"]])
+        query += ")"
+        params.extend([f"%{search_term}%"] * 4)
+
+    if status:
+        query += " AND status = ?"
+        params.append(status)
+
+    return db.execute_query(query, params)
+
+
 
 # ----------------- Run -----------------
 if __name__ == "__main__":
