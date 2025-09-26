@@ -563,30 +563,6 @@ async def custom_query(request: Request):
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=500)
     
-# @app.get("/api/detailed-search")
-# async def detailed_search(search_term: str):
-#     results = {"search_term": search_term, "case_info": None, "patents": [], "trademarks": [], "inventors": []}
-    
-#     # Find case
-#     case = db.execute_query("SELECT * FROM cases WHERE case_number ILIKE :term"), {"term": f"%{search_term}%"}.fetchone()
-#     if case:
-#         results["case_info"] = dict(case._mapping)
-#         case_id = case.case_id
-        
-#         # Get related data
-#         patents = db.execute_query("SELECT * FROM patents WHERE case_id = :id"), {"id": case_id}.fetchall()
-#         results["patents"] = [dict(p._mapping) for p in patents]
-        
-#         trademarks = db.execute_query("SELECT * FROM trademarks WHERE case_id = :id"), {"id": case_id}.fetchall()
-#         results["trademarks"] = [dict(t._mapping) for t in trademarks]
-        
-#         if patents:
-#             patent_ids = [p.patent_id for p in patents]
-#             inventors = db.execute_query("SELECT DISTINCT i.* FROM inventors i JOIN patent_inventors pi ON i.inventor_id = pi.inventor_id WHERE pi.patent_id = ANY(:ids)"), {"ids": patent_ids}.fetchall()
-#             results["inventors"] = [dict(inv._mapping) for inv in inventors]
-    
-#     return results
-
 @app.get("/api/detailed-search")
 async def detailed_search(search_term: str):
     results = {
@@ -597,7 +573,7 @@ async def detailed_search(search_term: str):
         "inventors": []
     }
 
-    # Find case by case_number
+    # First: try to match case_number
     case_query = """
         SELECT * FROM cases
         WHERE LOWER(case_number) LIKE LOWER(:term)
@@ -607,8 +583,35 @@ async def detailed_search(search_term: str):
     if case_result.get("error"):
         return {"error": case_result["error"]}
 
+    case = None
     if case_result["data"]:
         case = case_result["data"][0]
+
+    # If not found, try to match patent_number
+    if not case:
+        patent_query = """
+            SELECT p.*, c.*
+            FROM patents p
+            JOIN cases c ON p.case_id = c.case_id
+            WHERE LOWER(p.patent_number) LIKE LOWER(:term)
+            LIMIT 1
+        """
+        patent_result = db.execute_query(patent_query, {"term": f"%{search_term}%"})
+        if patent_result.get("error"):
+            return {"error": patent_result["error"]}
+
+        if patent_result["data"]:
+            row = patent_result["data"][0]
+            # Split patent and case info cleanly
+            case = {
+                "case_id": row["case_id"],
+                "case_number": row["case_number"],
+                "country": row["country"],
+                "case_type": row["case_type"],
+                "case_state": row["case_state"],
+            }
+
+    if case:
         results["case_info"] = case
         case_id = case["case_id"]
 
@@ -629,7 +632,11 @@ async def detailed_search(search_term: str):
             patent_ids = [p["patent_id"] for p in results["patents"]]
             placeholders = ",".join(["?"] * len(patent_ids))
             inventors_query = f"""
-                SELECT DISTINCT i.*
+                SELECT DISTINCT 
+                    i.inventor_id,
+                    i.inventor_name,
+                    i.is_active,
+                    pi.is_lead_inventor
                 FROM inventors i
                 JOIN patent_inventors pi ON i.inventor_id = pi.inventor_id
                 WHERE pi.patent_id IN ({placeholders})
@@ -640,6 +647,23 @@ async def detailed_search(search_term: str):
 
     return results
 
+@app.get("/api/Patents-by-country")
+def get_Patents_by_country():
+    query = """
+        SELECT country, COUNT(*) as count
+        FROM cases
+        WHERE case_type = 'Patents'
+        GROUP BY country
+    """
+    
+    result = db.execute_query(query)
+
+    # If there's an error
+    if "error" in result:
+        return {"error": result["error"]}
+
+    # Return only the data part, which is already a list of dicts
+    return result["data"]
 
 
 # ----------------- Run -----------------
