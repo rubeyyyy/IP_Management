@@ -7,14 +7,25 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <a href="main.html" class="back-link">
-                 ← Back to Dashboard
-            </a>
-            <h1>Add to Database</h1>
-            <p>Add new cases, patents, trademarks, and inventors to your IP database</p>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <a href="#" class="navbar-brand">IP Portfolio</a>
+        <div class="hamburger" id="hamburger">
+            <span></span>
+            <span></span>
+            <span></span>
         </div>
+        <ul class="navbar-menu" id="navbarMenu">
+            <li><a href="main.html">Dashboard</a></li>
+            <li><a href="form.html"class="active">Add to Database</a></li>
+            <li><a href="changestatus.html">Change Status</a></li>
+            <li><a href="#">Reports</a></li>
+            <li><a href="#">Settings</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
 
         <div class="tabs">
             <button class="tab active" onclick="showTab('cases')"> Cases</button>

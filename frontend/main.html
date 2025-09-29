@@ -8,13 +8,34 @@
         
 </head>
 <body>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <a href="#" class="navbar-brand">IP Portfolio</a>
+        <div class="hamburger" id="hamburger">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+        <ul class="navbar-menu" id="navbarMenu">
+            <li><a href="main.html" class="active">Dashboard</a></li>
+            <li><a href="form.html">Add to Database</a></li>
+            <li><a href="changestatus.html">Change Status</a></li>
+            <li><a href="#">Reports</a></li>
+            <li><a href="#">Settings</a></li>
+        </ul>
+    </nav>
+
     <div class="container">
         <div class="header">
             <h1>IP Portfolio</h1>
             <p>Query and analyze your intellectual property database</p>
            
         </div>
-        <div> <a href="form.html" class="btn add-db-btn">Add to Database</a></div>
+        <!-- <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+            <a href="form.html" class="btn add-db-btn">Add to Database</a>
+            <a href="changestatus.html" class="btn add-db-btn">Change Status</a>
+        </div> -->
         <div class="stats-grid">
             <div class="stat-card">
                 <div class="stat-number" id="totalCases">0</div>

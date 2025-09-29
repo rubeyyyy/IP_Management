@@ -327,7 +327,7 @@ async function runCustomQuery() {
     showLoading();
 
     try {
-        const url = new URL("http://localhost:5000/custom_query");
+        const url = new URL("http://localhost:5000/api/custom_query");
         url.searchParams.append("table", table);
         if (searchTerm) url.searchParams.append("search_term", searchTerm);
         if (status) url.searchParams.append("status", status);
@@ -362,3 +362,30 @@ async function runCustomQuery() {
         hideLoading();
     }
 }
+
+
+// Hamburger menu toggle
+        const hamburger = document.getElementById('hamburger');
+        const navbarMenu = document.getElementById('navbarMenu');
+
+        hamburger.addEventListener('click', () => {
+            hamburger.classList.toggle('active');
+            navbarMenu.classList.toggle('active');
+        });
+
+        // Close menu when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!hamburger.contains(e.target) && !navbarMenu.contains(e.target)) {
+                hamburger.classList.remove('active');
+                navbarMenu.classList.remove('active');
+            }
+        });
+
+        // Close menu when a link is clicked
+        const navLinks = document.querySelectorAll('.navbar-menu a');
+        navLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                hamburger.classList.remove('active');
+                navbarMenu.classList.remove('active');
+            });
+        });
