@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Change Status</title>
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <a href="#" class="navbar-brand">IP Portfolio</a>
+        <div class="hamburger" id="hamburger">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+        <ul class="navbar-menu" id="navbarMenu">
+            <li><a href="main.html">Dashboard</a></li>
+            <li><a href="form.html">Add to Database</a></li>
+            <li><a href="changestatus.html"class="active">Change Status</a></li>
+            <li><a href="#">Reports</a></li>
+            <li><a href="#">Settings</a></li>
+        </ul>
+    </nav>
+  <div class="changestatus">
+    <h2>Update Case or Patent Status</h2>
+    <form id="statusForm">
+      <label for="type">Select Type:</label>
+      <select id="type" name="type" required>
+        <option value="case">Case</option>
+        <option value="patent">Patent</option>
+      </select>
+
+      <label for="number">Enter Case or Patent Number:</label>
+      <input type="text" id="number" name="number" required>
+
+      <label for="status">New Status:</label>
+      <input type="text" id="status" name="status" required>
+
+      <button type="submit">Update</button>
+    </form>
+
+    <p id="result"></p>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="modal">
+    <div class="modal-content">
+      <h3>Confirm Update</h3>
+      <p id="confirmMessage"></p>
+      <div class="modal-buttons">
+        <button class="modal-btn cancel-btn" id="cancelBtn">Cancel</button>
+        <button class="modal-btn confirm-btn" id="confirmBtn">Yes, Update</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="changestatus.js"></script>
+</body>
+</html>
