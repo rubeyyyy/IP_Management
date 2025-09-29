@@ -76,6 +76,12 @@ class PublicationCreate(BaseModel):
     publication_date: Optional[str] = None
     publication_type: Optional[str] = None
 
+class StatusUpdateRequest(BaseModel):
+    type: str  # "case" or "patent"
+    number: str  # case_number or patent_number
+    status: str  # new status
+
+
 class DatabaseManager:
     def __init__(self, database_path):
         self.database_path = database_path
@@ -125,6 +131,20 @@ class DatabaseManager:
                     result.append(row_dict)
 
                 return {"data": result, "columns": columns}
+        except Exception as e:
+            return {"error": str(e)}
+        
+    def execute_non_query(self, query, params=None):
+        """For INSERT/UPDATE/DELETE queries"""
+        try:
+            with self.get_connection() as conn:
+                cursor = conn.cursor()
+                if params:
+                    cursor.execute(query, params)
+                else:
+                    cursor.execute(query)
+                conn.commit()
+                return {"success": True,"rows_affected": cursor.rowcount}
         except Exception as e:
             return {"error": str(e)}
 
@@ -665,7 +685,7 @@ def get_Patents_by_country():
     # Return only the data part, which is already a list of dicts
     return result["data"]
 
-@app.get("/custom_query")
+@app.get("/api/custom_query")
 def custom_query(
     table: str = Query(..., description="Table to search"),
     search_term: Optional[str] = Query(None, description="Search term"),
@@ -690,8 +710,32 @@ def custom_query(
 
     return db.execute_query(query, params)
 
+@app.post("/api/change-status")
+def change_status(request: StatusUpdateRequest):
+    if request.type == "case":
+        query = "UPDATE CASES SET case_state = ? WHERE case_number = ?"
+        result = db.execute_non_query(query, (request.status, request.number))
 
+        if "error" in result:
+            return {"success": False, "message": result["error"]}
+        elif result.get("rows_affected") == 0:
+            return {"success": False, "message": f"No case found with number {request.number}"}
+        else:
+            return {"success": True, "message": f"Case {request.number} updated to {request.status}"}
 
+    elif request.type == "patent":
+        query = "UPDATE PATENTS SET status = ? WHERE patent_number = ?"
+        result = db.execute_non_query(query, (request.status, request.number))
+
+        if "error" in result:
+            return {"success": False, "message": result["error"]}
+        elif result.get("rows_affected") == 0:
+            return {"success": False, "message": f"No patent found with number {request.number}"}
+        else:
+            return {"success": True, "message": f"Patent {request.number} updated to {request.status}"}
+
+    else:
+        return {"success": False, "message": "Invalid type. Use 'case' or 'patent'."}
 # ----------------- Run -----------------
 if __name__ == "__main__":
     import uvicorn
