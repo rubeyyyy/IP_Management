@@ -1,15 +1,12 @@
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-import sqlite3
+from dbmanager import DatabaseManager
+from models import CaseCreate, PatentCreate, TrademarkCreate, InventorCreate, PatentInventorCreate, PublicationCreate, StatusUpdateRequest
 import os
 from datetime import datetime
-from contextlib import contextmanager
-from pydantic import BaseModel
 from typing import Optional
 
-# Database configuration
-DATABASE_PATH = "db/ip_managemnet.db"
 
 app = FastAPI(title="IP Management API")
 
@@ -22,135 +19,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-class CaseCreate(BaseModel):
-    case_number: str
-    country: Optional[str] = None
-    case_type: Optional[str] = None
-    case_state: Optional[str] = "Active"
 
-
-class PatentCreate(BaseModel):
-    case_number: str   # user provides case_number, not case_id
-    sub_case: Optional[str] = None
-    status: Optional[str] = "Pending"
-    assignee: Optional[str] = None
-    patent_number: Optional[str] = None
-    application_number: Optional[str] = None
-    patent_name: Optional[str] = None
-    filing_date: Optional[str] = None       # YYYY-MM-DD
-    issue_date: Optional[str] = None
-    expiration_date: Optional[str] = None
-    priority_date: Optional[str] = None
-    due_date: Optional[str] = None
-    notes: Optional[str] = None
-    publication_date: Optional[str] = None
-
-
-class TrademarkCreate(BaseModel):
-    case_number: str
-    trademark_name: Optional[str] = None
-    application_number: Optional[str] = None
-    status: Optional[str] = "Pending"
-    registration_number: Optional[str] = None
-    filing_date: Optional[str] = None  # YYYY-MM-DD
-    registration_date: Optional[str] = None
-    next_renewal_deadline: Optional[str] = None
-    trademark_image: Optional[str] = None
-
-
-class InventorCreate(BaseModel):
-    inventor_name: str
-    is_active: Optional[bool] = True
-
-
-class PatentInventorCreate(BaseModel):
-    patent_id: int
-    inventor_id: int
-    is_lead_inventor: Optional[bool] = False
-    inventor_order: Optional[int] = 1
-
-
-class PublicationCreate(BaseModel):
-    patent_number: str
-    publication_number: Optional[str] = None
-    publication_date: Optional[str] = None
-    publication_type: Optional[str] = None
-
-class StatusUpdateRequest(BaseModel):
-    type: str  # "case" or "patent"
-    number: str  # case_number or patent_number
-    status: str  # new status
-
-
-class DatabaseManager:
-    def __init__(self, database_path):
-        self.database_path = database_path
-
-    @contextmanager
-    def get_connection(self):
-        """Context manager for database connections"""
-        conn = sqlite3.connect(self.database_path)
-        conn.row_factory = sqlite3.Row
-        try:
-            yield conn
-        except Exception as e:
-            conn.rollback()
-            raise e
-        finally:
-            conn.close()
-
-    def execute_query(self, query, params=None):
-        try:
-            with self.get_connection() as conn:
-                cursor = conn.cursor()
-                if params:
-                    cursor.execute(query, params)
-                else:
-                    cursor.execute(query)
-
-                columns = (
-                    [description[0] for description in cursor.description]
-                    if cursor.description
-                    else []
-                )
-                rows = cursor.fetchall()
-
-                result = []
-                for row in rows:
-                    row_dict = {}
-                    for i, value in enumerate(row):
-                        # Try to parse datetime-like strings
-                        if isinstance(value, str) and len(value) >= 19:
-                            try:
-                                dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
-                                row_dict[columns[i]] = dt.isoformat()
-                            except:
-                                row_dict[columns[i]] = value
-                        else:
-                            row_dict[columns[i]] = value
-                    result.append(row_dict)
-
-                return {"data": result, "columns": columns}
-        except Exception as e:
-            return {"error": str(e)}
-        
-    def execute_non_query(self, query, params=None):
-        """For INSERT/UPDATE/DELETE queries"""
-        try:
-            with self.get_connection() as conn:
-                cursor = conn.cursor()
-                if params:
-                    cursor.execute(query, params)
-                else:
-                    cursor.execute(query)
-                conn.commit()
-                return {"success": True,"rows_affected": cursor.rowcount}
-        except Exception as e:
-            return {"error": str(e)}
-
-
-# Initialize database manager
-db = DatabaseManager(DATABASE_PATH)
+# Configure and Initialize database manager
+Database_path = "db/ip_managemnet.db"
+db = DatabaseManager(Database_path)
 
 
 # ----------------- API Routes -----------------
@@ -741,7 +613,7 @@ if __name__ == "__main__":
     import uvicorn
     os.makedirs("db", exist_ok=True)
 
-    if not os.path.exists(DATABASE_PATH):
-        print(f"Warning: Database file not found at {DATABASE_PATH}")
+    if not os.path.exists(Database_path):
+        print(f"Warning: Database file not found at {Database_path}")
 
     uvicorn.run("app:app", host="0.0.0.0", port=5000, reload=True)
