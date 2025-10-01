@@ -55,7 +55,7 @@ python backend/app.py
 IP_Portfolio/
 │
 ├─ db/                 # Folder containing your database file(s)
-├─ evv/                 # Python virtual environment
+├─ env/                 # Python virtual environment
 ├─ backend/              # All the backend files
 ├─ frontend/             # All the frontend files
 ├─ requirements.txt    # Python dependencies
