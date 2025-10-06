@@ -193,7 +193,7 @@ async def add_trademark(data: TrademarkCreate):
 async def add_inventor(data: InventorCreate):
     """Add a new inventor"""
     try:
-        query = "INSERT INTO INVENTORS (inventor_name, is_active) VALUES (?, ?)"
+        query = "INSERT INTO INVENTORS (inventor_name,email, is_active) VALUES (?,?, ?)"
         params = [data.inventor_name, int(data.is_active)]
 
         with db.get_connection() as conn:

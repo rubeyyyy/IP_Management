@@ -151,7 +151,9 @@
             const newEntry = document.createElement("div");
             newEntry.classList.add("inventor-entry");
             newEntry.innerHTML = `
+                <br>
                 <input type="text" name="inventor_name[]" placeholder="Inventor Name" class="form-control" required>
+                <input type="text" name="email[]" placeholder="Email" class="form-control" required>
                 <input type="checkbox" name="lead_inventor[]" value="0"> Lead Inventor
             `;
             container.appendChild(newEntry);
