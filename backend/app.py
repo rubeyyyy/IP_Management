@@ -1,10 +1,10 @@
-from fastapi import FastAPI, Query, Request
+from fastapi import FastAPI, Query, Request, HTTPException
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from dbmanager import DatabaseManager
 from models import CaseCreate, PatentCreate, TrademarkCreate, InventorCreate, PatentInventorCreate, PublicationCreate, StatusUpdateRequest
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional
 
 
@@ -288,7 +288,7 @@ async def add_publication(data: PublicationCreate):
 async def health_check():
     return {"status": "healthy", "message": "IP Management API is running"}
 
-
+#Database status
 @app.get("/api/stats")
 async def get_statistics():
     try:
@@ -311,6 +311,221 @@ async def get_statistics():
         return stats
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=500)
+
+
+
+
+#Quick Queries
+
+@app.get("/api/Patents-by-country")
+def get_Patents_by_country():
+    query = """
+        SELECT country, COUNT(*) as count
+        FROM cases
+        WHERE case_type = 'Patents'
+        GROUP BY country
+    """
+    
+    result = db.execute_query(query)
+
+    # If there's an error
+    if "error" in result:
+        return {"error": result["error"]}
+
+    # Return only the data part, which is already a list of dicts
+    return result["data"]
+
+
+
+#expiring soon 
+@app.get("/api/patents/expiring-soon")
+def get_expiring_patents():
+    """
+    Get patents expiring within one year from today
+    """
+    try:
+        # Calculate date one year from now
+        today = datetime.now().date()
+        one_year_later = today + timedelta(days=365)
+        
+        # Format dates for SQL query (ISO format: YYYY-MM-DD)
+        today_str = today.isoformat()
+        one_year_str = one_year_later.isoformat()
+        
+        # Query to get patents expiring within a year
+        query = """
+            SELECT 
+                patent_number AS "Patent Number",
+                patent_name AS "Patent Name",
+                expiration_date AS "Expiration Date",
+                status AS "Status"
+            FROM PATENTS
+            WHERE expiration_date BETWEEN ? AND ?
+            ORDER BY expiration_date ASC
+        """
+        
+        result = db.execute_query(query, (today_str, one_year_str))
+        
+        if "error" in result:
+            raise HTTPException(status_code=500, detail=result["error"])
+        
+        return {
+            "success": True,
+            "count": len(result["data"]),
+            "data": result["data"],
+            "columns": result["columns"]
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    
+
+#Custom Search
+@app.get("/api/custom_query")
+def custom_query(
+    table: str = Query(..., description="Table to search"),
+    search_term: Optional[str] = Query(None, description="Search term"),
+    status: Optional[str] = Query(None, description="Status filter"),
+):
+    if table not in ["patents", "trademarks", "cases"]:
+        return {"error": "Invalid table"}
+
+    # Build query dynamically
+    query = f"SELECT * FROM {table} WHERE 1=1"
+    params = []
+
+    if search_term:
+        query += " AND ("
+        query += " OR ".join([f"{col} LIKE ?" for col in ["name", "title", "case_number", "inventor"]])
+        query += ")"
+        params.extend([f"%{search_term}%"] * 4)
+
+    if status:
+        status_column = "case_state" if table == "cases" else "status"
+        query += f" AND {status_column} = ?"
+        params.append(status)
+
+    return db.execute_query(query, params)
+
+
+
+#Search by case or patent numbers
+
+@app.get("/api/detailed-search")
+async def detailed_search(search_term: str):
+    results = {
+        "search_term": search_term,
+        "case_info": None,
+        "patents": [],
+        "trademarks": [],
+        "inventors": []
+    }
+
+    # First: try to match case_number
+    case_query = """
+        SELECT * FROM cases
+        WHERE LOWER(case_number) LIKE LOWER(:term)
+        LIMIT 1
+    """
+    case_result = db.execute_query(case_query, {"term": f"%{search_term}%"})
+    if case_result.get("error"):
+        return {"error": case_result["error"]}
+
+    case = None
+    if case_result["data"]:
+        case = case_result["data"][0]
+
+    # If not found, try to match patent_number
+    if not case:
+        patent_query = """
+            SELECT p.*, c.*
+            FROM patents p
+            JOIN cases c ON p.case_id = c.case_id
+            WHERE LOWER(p.patent_number) LIKE LOWER(:term)
+            LIMIT 1
+        """
+        patent_result = db.execute_query(patent_query, {"term": f"%{search_term}%"})
+        if patent_result.get("error"):
+            return {"error": patent_result["error"]}
+
+        if patent_result["data"]:
+            row = patent_result["data"][0]
+            # Split patent and case info cleanly
+            case = {
+                "case_id": row["case_id"],
+                "case_number": row["case_number"],
+                "country": row["country"],
+                "case_type": row["case_type"],
+                "case_state": row["case_state"],
+            }
+
+    if case:
+        results["case_info"] = case
+        case_id = case["case_id"]
+
+        # Get patents
+        patents_query = "SELECT * FROM patents WHERE case_id = :id"
+        patents_result = db.execute_query(patents_query, {"id": case_id})
+        if patents_result["data"]:
+            results["patents"] = patents_result["data"]
+
+        # Get trademarks
+        trademarks_query = "SELECT * FROM trademarks WHERE case_id = :id"
+        trademarks_result = db.execute_query(trademarks_query, {"id": case_id})
+        if trademarks_result["data"]:
+            results["trademarks"] = trademarks_result["data"]
+
+        # Get inventors (linked through patent_inventors)
+        if results["patents"]:
+            patent_ids = [p["patent_id"] for p in results["patents"]]
+            placeholders = ",".join(["?"] * len(patent_ids))
+            inventors_query = f"""
+                SELECT DISTINCT 
+                    i.inventor_id,
+                    i.inventor_name,
+                    i.is_active,
+                    pi.is_lead_inventor
+                FROM inventors i
+                JOIN patent_inventors pi ON i.inventor_id = pi.inventor_id
+                WHERE pi.patent_id IN ({placeholders})
+            """
+            inventors_result = db.execute_query(inventors_query, patent_ids)
+            if inventors_result["data"]:
+                results["inventors"] = inventors_result["data"]
+
+    return results
+
+
+#Change Status Page
+@app.post("/api/change-status")
+def change_status(request: StatusUpdateRequest):
+    if request.type == "case":
+        query = "UPDATE CASES SET case_state = ? WHERE case_number = ?"
+        result = db.execute_non_query(query, (request.status, request.number))
+
+        if "error" in result:
+            return {"success": False, "message": result["error"]}
+        elif result.get("rows_affected") == 0:
+            return {"success": False, "message": f"No case found with number {request.number}"}
+        else:
+            return {"success": True, "message": f"Case {request.number} updated to {request.status}"}
+
+    elif request.type == "patent":
+        query = "UPDATE PATENTS SET status = ? WHERE patent_number = ?"
+        result = db.execute_non_query(query, (request.status, request.number))
+
+        if "error" in result:
+            return {"success": False, "message": result["error"]}
+        elif result.get("rows_affected") == 0:
+            return {"success": False, "message": f"No patent found with number {request.number}"}
+        else:
+            return {"success": True, "message": f"Patent {request.number} updated to {request.status}"}
+
+    else:
+        return {"success": False, "message": "Invalid type. Use 'case' or 'patent'."}
+    
+
+
 
 
 @app.get("/api/patents")
@@ -401,214 +616,6 @@ async def get_inventors():
         return JSONResponse({"error": str(e)}, status_code=500)
 
 
-@app.post("/api/search")
-async def search(request: Request):
-    try:
-        data = await request.json()
-        search_term = data.get("term", "")
-        table = data.get("table", "all")
-
-        if not search_term:
-            return JSONResponse({"error": "Search term is required"}, status_code=400)
-
-        results = {}
-
-        if table in ("all", "patents"):
-            query = """
-            SELECT 'Patent' as type, patent_name as name, status, filing_date,
-                   patent_number as number
-            FROM PATENTS
-            WHERE patent_name LIKE ? OR patent_number LIKE ?
-            """
-            results["patents"] = db.execute_query(
-                query, [f"%{search_term}%", f"%{search_term}%"]
-            ).get("data", [])
-
-        if table in ("all", "trademarks"):
-            query = """
-            SELECT 'Trademark' as type, trademark_name as name, status, filing_date,
-                   registration_number as number
-            FROM TRADEMARKS
-            WHERE trademark_name LIKE ? OR registration_number LIKE ?
-            """
-            results["trademarks"] = db.execute_query(
-                query, [f"%{search_term}%", f"%{search_term}%"]
-            ).get("data", [])
-
-        return results
-    except Exception as e:
-        return JSONResponse({"error": str(e)}, status_code=500)
-
-
-# @app.post("/api/query")
-# async def custom_query(request: Request):
-#     try:
-#         data = await request.json()
-#         query = data.get("query", "")
-
-#         if not query:
-#             return JSONResponse({"error": "Query is required"}, status_code=400)
-#         if not query.strip().upper().startswith("SELECT"):
-#             return JSONResponse({"error": "Only SELECT queries are allowed"}, status_code=400)
-
-#         return db.execute_query(query)
-#     except Exception as e:
-#         return JSONResponse({"error": str(e)}, status_code=500)
-    
-@app.get("/api/detailed-search")
-async def detailed_search(search_term: str):
-    results = {
-        "search_term": search_term,
-        "case_info": None,
-        "patents": [],
-        "trademarks": [],
-        "inventors": []
-    }
-
-    # First: try to match case_number
-    case_query = """
-        SELECT * FROM cases
-        WHERE LOWER(case_number) LIKE LOWER(:term)
-        LIMIT 1
-    """
-    case_result = db.execute_query(case_query, {"term": f"%{search_term}%"})
-    if case_result.get("error"):
-        return {"error": case_result["error"]}
-
-    case = None
-    if case_result["data"]:
-        case = case_result["data"][0]
-
-    # If not found, try to match patent_number
-    if not case:
-        patent_query = """
-            SELECT p.*, c.*
-            FROM patents p
-            JOIN cases c ON p.case_id = c.case_id
-            WHERE LOWER(p.patent_number) LIKE LOWER(:term)
-            LIMIT 1
-        """
-        patent_result = db.execute_query(patent_query, {"term": f"%{search_term}%"})
-        if patent_result.get("error"):
-            return {"error": patent_result["error"]}
-
-        if patent_result["data"]:
-            row = patent_result["data"][0]
-            # Split patent and case info cleanly
-            case = {
-                "case_id": row["case_id"],
-                "case_number": row["case_number"],
-                "country": row["country"],
-                "case_type": row["case_type"],
-                "case_state": row["case_state"],
-            }
-
-    if case:
-        results["case_info"] = case
-        case_id = case["case_id"]
-
-        # Get patents
-        patents_query = "SELECT * FROM patents WHERE case_id = :id"
-        patents_result = db.execute_query(patents_query, {"id": case_id})
-        if patents_result["data"]:
-            results["patents"] = patents_result["data"]
-
-        # Get trademarks
-        trademarks_query = "SELECT * FROM trademarks WHERE case_id = :id"
-        trademarks_result = db.execute_query(trademarks_query, {"id": case_id})
-        if trademarks_result["data"]:
-            results["trademarks"] = trademarks_result["data"]
-
-        # Get inventors (linked through patent_inventors)
-        if results["patents"]:
-            patent_ids = [p["patent_id"] for p in results["patents"]]
-            placeholders = ",".join(["?"] * len(patent_ids))
-            inventors_query = f"""
-                SELECT DISTINCT 
-                    i.inventor_id,
-                    i.inventor_name,
-                    i.is_active,
-                    pi.is_lead_inventor
-                FROM inventors i
-                JOIN patent_inventors pi ON i.inventor_id = pi.inventor_id
-                WHERE pi.patent_id IN ({placeholders})
-            """
-            inventors_result = db.execute_query(inventors_query, patent_ids)
-            if inventors_result["data"]:
-                results["inventors"] = inventors_result["data"]
-
-    return results
-
-@app.get("/api/Patents-by-country")
-def get_Patents_by_country():
-    query = """
-        SELECT country, COUNT(*) as count
-        FROM cases
-        WHERE case_type = 'Patents'
-        GROUP BY country
-    """
-    
-    result = db.execute_query(query)
-
-    # If there's an error
-    if "error" in result:
-        return {"error": result["error"]}
-
-    # Return only the data part, which is already a list of dicts
-    return result["data"]
-
-@app.get("/api/custom_query")
-def custom_query(
-    table: str = Query(..., description="Table to search"),
-    search_term: Optional[str] = Query(None, description="Search term"),
-    status: Optional[str] = Query(None, description="Status filter"),
-):
-    if table not in ["patents", "trademarks", "cases"]:
-        return {"error": "Invalid table"}
-
-    # Build query dynamically
-    query = f"SELECT * FROM {table} WHERE 1=1"
-    params = []
-
-    if search_term:
-        query += " AND ("
-        query += " OR ".join([f"{col} LIKE ?" for col in ["name", "title", "case_number", "inventor"]])
-        query += ")"
-        params.extend([f"%{search_term}%"] * 4)
-
-    if status:
-        status_column = "case_state" if table == "cases" else "status"
-        query += f" AND {status_column} = ?"
-        params.append(status)
-
-    return db.execute_query(query, params)
-
-@app.post("/api/change-status")
-def change_status(request: StatusUpdateRequest):
-    if request.type == "case":
-        query = "UPDATE CASES SET case_state = ? WHERE case_number = ?"
-        result = db.execute_non_query(query, (request.status, request.number))
-
-        if "error" in result:
-            return {"success": False, "message": result["error"]}
-        elif result.get("rows_affected") == 0:
-            return {"success": False, "message": f"No case found with number {request.number}"}
-        else:
-            return {"success": True, "message": f"Case {request.number} updated to {request.status}"}
-
-    elif request.type == "patent":
-        query = "UPDATE PATENTS SET status = ? WHERE patent_number = ?"
-        result = db.execute_non_query(query, (request.status, request.number))
-
-        if "error" in result:
-            return {"success": False, "message": result["error"]}
-        elif result.get("rows_affected") == 0:
-            return {"success": False, "message": f"No patent found with number {request.number}"}
-        else:
-            return {"success": True, "message": f"Patent {request.number} updated to {request.status}"}
-
-    else:
-        return {"success": False, "message": "Invalid type. Use 'case' or 'patent'."}
 # ----------------- Run -----------------
 if __name__ == "__main__":
     import uvicorn

@@ -5,10 +5,8 @@
                 { patent_name: "Quantum Computing Method", status: "Active", filing_date: "2023-03-22", inventor: "Prof. Johnson" },
                 { patent_name: "Blockchain Security", status: "Active", filing_date: "2023-05-10", inventor: "Jane Doe" }
             ],
-            expiringSoon: [
-                { patent_name: "Old Tech Patent", expiration_date: "2024-12-15", status: "Active" },
-                { patent_name: "Legacy Algorithm", expiration_date: "2025-02-28", status: "Active" }
-            ],
+           
+           
             
             topInventors: [
                 { inventor_name: "Dr. Smith", patent_count: 12, active_patents: 8 },
@@ -63,12 +61,7 @@
                     case 'activePatents':
                         displayResults(sampleData.activePatents, ['Patent Name', 'Status', 'Filing Date', 'Inventor']);
                         break;
-                    case 'expiringSoon':
-                        displayResults(sampleData.expiringSoon, ['Patent Name', 'Expiration Date', 'Status']);
-                        break;
-                    case 'PatentsByCountry':
-                        displayResults(sampleData.PateentsByCountry, ['Country', 'Count']);
-                        break;
+                    
                     case 'topInventors':
                         displayResults(sampleData.topInventors, ['Inventor Name', 'Patent Count', 'Active Patents']);
                         break;
@@ -297,7 +290,8 @@ window.onload = () => {
     //document.getElementById('detailSearch').value = "";  // clears search box on refresh
 };
 
-async function runPresetQuery(queryType) {
+//patents by country
+async function fetchPatentsByCountry(queryType) {
     if (queryType === 'PatentsByCountry') {
         try {
             const response = await fetch("http://localhost:5000/api/Patents-by-country");
@@ -310,6 +304,22 @@ async function runPresetQuery(queryType) {
         }
     }
 }
+//expiring soon
+async function fetchExpiringPatents() {
+    try {
+        const response = await fetch('http://localhost:5000/api/patents/expiring-soon');
+        const result = await response.json();
+        
+        if (result.success) {
+            displayResults(result.data, ['Patent Number', 'Patent Name', 'Expiration Date', 'Status']);
+        } else {
+            console.error('Error fetching expiring patents');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+    }
+}
+
 
 
 // Run custon query
