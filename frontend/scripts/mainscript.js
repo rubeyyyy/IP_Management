@@ -348,8 +348,8 @@ async function runCustomQuery() {
         // Reformat to your displayResults format
         const formatted = rows.map(r => {
             return {
-                name: r.name || r.title || r.case_number || r.inventor || "N/A",
-                status: r.status || "N/A",
+                name: r.name || r.patent_name || r.case_number || r.inventor || "N/A",
+                status: r.status || r.case_state || "N/A",
                 date: r.filing_date || r.created_at || r.updated_at || "N/A"
             };
         });

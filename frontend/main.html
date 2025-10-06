@@ -90,7 +90,6 @@
                         <option value="patents">Patents</option>
                         <option value="trademarks">Trademarks</option>
                         <option value="cases">Cases</option>
-                        <option value="inventors">Inventors</option>
                     </select>
                     
                     <input type="text" class="query-input" id="searchTerm" placeholder="Search term...">
@@ -98,9 +97,15 @@
                     <select class="query-input" id="statusFilter">
                         <option value="">All Statuses</option>
                         <option value="Active">Active</option>
+                        <option value="Current">Current</option>
+                        <option value="Inactive">Inactive</option>
+                        <option value="Allowed">Allowed</option>
                         <option value="Pending">Pending</option>
                         <option value="Expired">Expired</option>
                         <option value="Abandoned">Abandoned</option>
+                        <option value="Granted">Granted</option>
+                        <option value="Nationalized">Nationalized</option>
+                        <option value="Converted">Converted</option>
                     </select>
                     
                     <button class="execute-btn" onclick="runCustomQuery()">

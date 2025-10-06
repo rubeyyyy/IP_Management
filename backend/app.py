@@ -440,20 +440,20 @@ async def search(request: Request):
         return JSONResponse({"error": str(e)}, status_code=500)
 
 
-@app.post("/api/query")
-async def custom_query(request: Request):
-    try:
-        data = await request.json()
-        query = data.get("query", "")
+# @app.post("/api/query")
+# async def custom_query(request: Request):
+#     try:
+#         data = await request.json()
+#         query = data.get("query", "")
 
-        if not query:
-            return JSONResponse({"error": "Query is required"}, status_code=400)
-        if not query.strip().upper().startswith("SELECT"):
-            return JSONResponse({"error": "Only SELECT queries are allowed"}, status_code=400)
+#         if not query:
+#             return JSONResponse({"error": "Query is required"}, status_code=400)
+#         if not query.strip().upper().startswith("SELECT"):
+#             return JSONResponse({"error": "Only SELECT queries are allowed"}, status_code=400)
 
-        return db.execute_query(query)
-    except Exception as e:
-        return JSONResponse({"error": str(e)}, status_code=500)
+#         return db.execute_query(query)
+#     except Exception as e:
+#         return JSONResponse({"error": str(e)}, status_code=500)
     
 @app.get("/api/detailed-search")
 async def detailed_search(search_term: str):
@@ -563,7 +563,7 @@ def custom_query(
     search_term: Optional[str] = Query(None, description="Search term"),
     status: Optional[str] = Query(None, description="Status filter"),
 ):
-    if table not in ["patents", "trademarks", "cases", "inventors"]:
+    if table not in ["patents", "trademarks", "cases"]:
         return {"error": "Invalid table"}
 
     # Build query dynamically
@@ -577,7 +577,8 @@ def custom_query(
         params.extend([f"%{search_term}%"] * 4)
 
     if status:
-        query += " AND status = ?"
+        status_column = "case_state" if table == "cases" else "status"
+        query += f" AND {status_column} = ?"
         params.append(status)
 
     return db.execute_query(query, params)
