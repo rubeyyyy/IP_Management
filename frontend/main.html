@@ -62,23 +62,17 @@
                 <div class="query-section">
                     <h3>Quick Queries</h3>
                     <div class="query-buttons">
-                        <button class="query-btn" onclick="runPresetQuery('activePatents')">
-                            Active Patents
-                        </button>
                         <button class="query-btn" onclick="fetchExpiringPatents('expiringSoon')">
                             Expiring Soon
                         </button>
                         <button class="query-btn" onclick="fetchPatentsByCountry('PatentsByCountry')">
                             Patents by Country
                         </button>
-                        <button class="query-btn" onclick="runPresetQuery('topInventors')">
+                        <button class="query-btn" onclick="fetchTopInventors('topInventors')">
                             Top Inventors
                         </button>
                         <button class="query-btn" onclick="fetchRecentFilings('recentFilings')">
                             Recent Filings
-                        </button>
-                        <button class="query-btn" onclick="runPresetQuery('pendingCases')">
-                            Pending Cases
                         </button>
                     </div>
                 </div>

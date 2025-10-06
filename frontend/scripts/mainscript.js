@@ -1,21 +1,4 @@
-// Sample data to simulate database responses
-        const sampleData = {
-            activePatents: [
-                { patent_name: "Advanced AI Algorithm", status: "Active", filing_date: "2023-01-15", inventor: "Dr. Smith" },
-                { patent_name: "Quantum Computing Method", status: "Active", filing_date: "2023-03-22", inventor: "Prof. Johnson" },
-                { patent_name: "Blockchain Security", status: "Active", filing_date: "2023-05-10", inventor: "Jane Doe" }
-            ],
-           
-           
-            
-            topInventors: [
-                { inventor_name: "Dr. Smith", patent_count: 12, active_patents: 8 },
-                { inventor_name: "Prof. Johnson", patent_count: 9, active_patents: 7 },
-                { inventor_name: "Jane Doe", patent_count: 7, active_patents: 5 }
-            ]
-        };
-
-        function showLoading() {
+  function showLoading() {
             document.getElementById('loading').style.display = 'block';
             document.getElementById('results').innerHTML = '';
         }
@@ -51,30 +34,6 @@
             html += '</tbody></table>';
             resultsDiv.innerHTML = html;
         }
-
-        function runPresetQuery(queryType) {
-            showLoading();
-            
-            // Simulate API delay
-            setTimeout(() => {
-                switch(queryType) {
-                    case 'activePatents':
-                        displayResults(sampleData.activePatents, ['Patent Name', 'Status', 'Filing Date', 'Inventor']);
-                        break;
-                    
-                    case 'topInventors':
-                        displayResults(sampleData.topInventors, ['Inventor Name', 'Patent Count', 'Active Patents']);
-                        break;
-                    case 'pendingCases':
-                        displayResults([
-                            { case_number: "IP-2024-003", assignee: "TechCorp", status: "Pending", filed_date: "2024-07-10" },
-                            { case_number: "IP-2024-004", assignee: "InnovateInc", status: "Under Review", filed_date: "2024-06-25" }
-                        ], ['Case Number', 'Assignee', 'Status', 'Filed Date']);
-                        break;
-                }
-            }, 1000);
-        }
-
 
         function runSQLQuery() {
             const sqlQuery = document.getElementById('sqlQuery').value.trim();
@@ -314,7 +273,7 @@ async function fetchExpiringPatents() {
     }
 }
 
-
+//recent filings
 async function fetchRecentFilings() {
     try {
         const response = await fetch('http://localhost:5000/api/patents/recent-filings');
@@ -330,6 +289,21 @@ async function fetchRecentFilings() {
     }
 }
 
+//Top Inventors
+async function fetchTopInventors() {
+    try {
+        const response = await fetch('http://localhost:5000/api/inventors/top-inventors');
+        const result = await response.json();
+        
+        if (result.success) {
+            displayResults(result.data, ['Inventor Name', 'Patent Count','Granted Patents']);
+        } else {
+            console.error('Error fetching top inventors');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+    }
+}
 
 
 // Run custon query

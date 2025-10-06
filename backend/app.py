@@ -423,6 +423,44 @@ def get_recent_filings():
         raise HTTPException(status_code=500, detail=str(e))
     
 
+#top inventors
+@app.get("/api/inventors/top-inventors")
+def get_top_inventors():
+    """
+    Get inventors with multiple patents, ordered by patent count
+    Includes total patents and granted patents count
+    """
+    try:
+        # Query to get inventors and their patent counts
+        query = """
+            SELECT 
+                i.inventor_name AS "Inventor Name",
+                COUNT(DISTINCT pi.patent_id) AS "Patent Count",
+                COUNT(DISTINCT CASE WHEN p.status = 'Granted' THEN pi.patent_id END) AS "Granted Patents"
+            FROM INVENTORS i
+            INNER JOIN PATENT_INVENTORS pi ON i.inventor_id = pi.inventor_id
+            INNER JOIN PATENTS p ON pi.patent_id = p.patent_id
+            GROUP BY i.inventor_id, i.inventor_name
+            HAVING COUNT(DISTINCT pi.patent_id) > 1
+            ORDER BY COUNT(DISTINCT pi.patent_id) DESC, i.inventor_name ASC
+        """
+        
+        result = db.execute_query(query)
+        
+        if "error" in result:
+            raise HTTPException(status_code=500, detail=result["error"])
+        
+        return {
+            "success": True,
+            "count": len(result["data"]),
+            "data": result["data"],
+            "columns": result["columns"]
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    
+
 #Custom Search
 @app.get("/api/custom_query")
 def custom_query(
