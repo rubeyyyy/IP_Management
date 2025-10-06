@@ -288,7 +288,7 @@ async def add_publication(data: PublicationCreate):
 async def health_check():
     return {"status": "healthy", "message": "IP Management API is running"}
 
-#Database status
+#############Database status
 @app.get("/api/stats")
 async def get_statistics():
     try:
@@ -315,7 +315,7 @@ async def get_statistics():
 
 
 
-#Quick Queries
+################Quick Queries
 
 @app.get("/api/Patents-by-country")
 def get_Patents_by_country():
@@ -365,6 +365,49 @@ def get_expiring_patents():
         """
         
         result = db.execute_query(query, (today_str, one_year_str))
+        
+        if "error" in result:
+            raise HTTPException(status_code=500, detail=result["error"])
+        
+        return {
+            "success": True,
+            "count": len(result["data"]),
+            "data": result["data"],
+            "columns": result["columns"]
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    
+## Recent Filings
+
+@app.get("/api/patents/recent-filings")
+def get_recent_filings():
+    """
+    Get patents filed within the last 1 Year from today
+    """
+    try:
+        # Calculate date 1 year ago from today
+        today = datetime.now().date()
+        year_ago = today - timedelta(days=365)  # Approximately 1 year
+        
+        # Format dates for SQL query (ISO format: YYYY-MM-DD)
+        year_str = year_ago.isoformat()
+        today_str = today.isoformat()
+        
+        # Query to get patents filed in the last1 year
+        query = """
+            SELECT 
+                patent_number AS "Patent Number",
+                patent_name AS "Patent Name",
+                filing_date AS "Filing Date",
+                status AS "Status"
+            FROM PATENTS
+            WHERE filing_date BETWEEN ? AND ?
+            ORDER BY filing_date DESC
+        """
+        
+        result = db.execute_query(query, (year_str, today_str))
         
         if "error" in result:
             raise HTTPException(status_code=500, detail=result["error"])

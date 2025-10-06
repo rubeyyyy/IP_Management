@@ -65,12 +65,6 @@
                     case 'topInventors':
                         displayResults(sampleData.topInventors, ['Inventor Name', 'Patent Count', 'Active Patents']);
                         break;
-                    case 'recentFilings':
-                        displayResults([
-                            { case_number: "IP-2024-001", filing_date: "2024-08-15", type: "Patent", status: "Pending" },
-                            { case_number: "IP-2024-002", filing_date: "2024-08-20", type: "Trademark", status: "Filed" }
-                        ], ['Case Number', 'Filing Date', 'Type', 'Status']);
-                        break;
                     case 'pendingCases':
                         displayResults([
                             { case_number: "IP-2024-003", assignee: "TechCorp", status: "Pending", filed_date: "2024-07-10" },
@@ -312,6 +306,22 @@ async function fetchExpiringPatents() {
         
         if (result.success) {
             displayResults(result.data, ['Patent Number', 'Patent Name', 'Expiration Date', 'Status']);
+        } else {
+            console.error('Error fetching expiring patents');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+    }
+}
+
+
+async function fetchRecentFilings() {
+    try {
+        const response = await fetch('http://localhost:5000/api/patents/recent-filings');
+        const result = await response.json();
+        
+        if (result.success) {
+            displayResults(result.data, ['Patent Number', 'Patent Name', 'Filing Date', 'Status']);
         } else {
             console.error('Error fetching expiring patents');
         }
