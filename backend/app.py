@@ -57,7 +57,7 @@ async def add_case(data: CaseCreate):
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=500)
 
-
+#Add Patents
 @app.post("/api/AddPatents")
 async def add_patent(data: PatentCreate):
     """Add a new patent"""
@@ -127,7 +127,7 @@ async def add_patent(data: PatentCreate):
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=500)
 
-
+#add trademarks
 @app.post("/api/AddTrademarks")
 async def add_trademark(data: TrademarkCreate):
     """Add a new trademark"""
@@ -188,7 +188,7 @@ async def add_trademark(data: TrademarkCreate):
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=500)
 
-
+#Add Inventors
 @app.post("/api/AddInventors")
 async def add_inventor(data: InventorCreate):
     """Add a new inventor"""
@@ -211,7 +211,7 @@ async def add_inventor(data: InventorCreate):
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=500)
 
-
+#Add Patents Inventors
 @app.post("/api/AddPatent-inventors")
 async def add_patent_inventor(data: PatentInventorCreate):
     """Link inventor to patent"""
@@ -237,7 +237,7 @@ async def add_patent_inventor(data: PatentInventorCreate):
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=500)
 
-
+#Add Pulications
 @app.post("/api/AddPublications")
 async def add_publication(data: PublicationCreate):
     """Link publication to patent"""
@@ -576,7 +576,6 @@ async def detailed_search(search_term: str):
 
     return results
 
-
 #Change Status Page
 @app.post("/api/change-status")
 def change_status(request: StatusUpdateRequest):
@@ -604,97 +603,6 @@ def change_status(request: StatusUpdateRequest):
 
     else:
         return {"success": False, "message": "Invalid type. Use 'case' or 'patent'."}
-    
-
-
-
-
-@app.get("/api/patents")
-async def get_patents(status: str = Query(None), case_id: int = Query(None)):
-    try:
-        query = """
-        SELECT p.patent_id, p.patent_name, p.status, p.filing_date,
-               p.issue_date, p.expiration_date, p.patent_number,
-               c.case_number, c.country
-        FROM PATENTS p
-        LEFT JOIN CASES c ON p.case_id = c.case_id
-        """
-        conditions, params = [], []
-
-        if status:
-            conditions.append("p.status = ?")
-            params.append(status)
-        if case_id:
-            conditions.append("p.case_id = ?")
-            params.append(case_id)
-
-        if conditions:
-            query += " WHERE " + " AND ".join(conditions)
-
-        query += " ORDER BY p.filing_date DESC"
-        return db.execute_query(query, params if params else None)
-    except Exception as e:
-        return JSONResponse({"error": str(e)}, status_code=500)
-
-
-@app.get("/api/trademarks")
-async def get_trademarks(status: str = Query(None)):
-    try:
-        query = """
-        SELECT t.trademark_id, t.trademark_name, t.status, t.filing_date,
-               t.registration_date, t.registration_number, t.next_renewal_deadline,
-               c.case_number, c.country
-        FROM TRADEMARKS t
-        LEFT JOIN CASES c ON t.case_id = c.case_id
-        """
-        if status:
-            query += " WHERE t.status = ?"
-            return db.execute_query(query, [status])
-        return db.execute_query(query)
-    except Exception as e:
-        return JSONResponse({"error": str(e)}, status_code=500)
-
-
-@app.get("/api/cases")
-async def get_cases(country: str = Query(None), case_type: str = Query(None)):
-    try:
-        query = """
-        SELECT case_id, case_number, country, case_type, case_state,
-               sub_case, assignee, created_date, updated_date
-        FROM CASES
-        """
-        conditions, params = [], []
-
-        if country:
-            conditions.append("country = ?")
-            params.append(country)
-        if case_type:
-            conditions.append("case_type = ?")
-            params.append(case_type)
-
-        if conditions:
-            query += " WHERE " + " AND ".join(conditions)
-
-        query += " ORDER BY created_date DESC"
-        return db.execute_query(query, params if params else None)
-    except Exception as e:
-        return JSONResponse({"error": str(e)}, status_code=500)
-
-
-@app.get("/api/inventors")
-async def get_inventors():
-    try:
-        query = """
-        SELECT i.inventor_id, i.inventor_name, i.is_active,
-               COUNT(pi.patent_id) as patent_count
-        FROM INVENTORS i
-        LEFT JOIN PATENT_INVENTORS pi ON i.inventor_id = pi.inventor_id
-        GROUP BY i.inventor_id, i.inventor_name, i.is_active
-        ORDER BY patent_count DESC
-        """
-        return db.execute_query(query)
-    except Exception as e:
-        return JSONResponse({"error": str(e)}, status_code=500)
 
 
 # ----------------- Run -----------------
