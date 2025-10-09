@@ -490,10 +490,12 @@ def custom_query(
 
 
 
-#Search by case or patent numbers
+#Search by case or patent numbers or application number 
+import re
 
 @app.get("/api/detailed-search")
 async def detailed_search(search_term: str):
+    clean_term = re.sub(r'[^a-zA-Z0-9]', '', search_term)
     results = {
         "search_term": search_term,
         "case_info": None,
@@ -522,16 +524,39 @@ async def detailed_search(search_term: str):
             SELECT p.*, c.*
             FROM patents p
             JOIN cases c ON p.case_id = c.case_id
-            WHERE LOWER(p.patent_number) LIKE LOWER(:term)
+            WHERE REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(LOWER(p.patent_number), '/', ''), ',', ''), '-', ''), ' ', ''), '.', '') 
+                  LIKE LOWER(:clean_term)
             LIMIT 1
         """
-        patent_result = db.execute_query(patent_query, {"term": f"%{search_term}%"})
+        patent_result = db.execute_query(patent_query, {"clean_term": f"%{clean_term}%"})
         if patent_result.get("error"):
             return {"error": patent_result["error"]}
 
         if patent_result["data"]:
             row = patent_result["data"][0]
             # Split patent and case info cleanly
+            case = {
+                "case_id": row["case_id"],
+                "case_number": row["case_number"],
+                "country": row["country"],
+                "case_type": row["case_type"],
+                "case_state": row["case_state"],
+            }
+    #If not found patent number searh for application number
+    if not case:
+        app_query = """
+            SELECT p.*, c.*
+            FROM patents p
+            JOIN cases c ON p.case_id = c.case_id
+            WHERE REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(LOWER(p.application_number), '/', ''), ',', ''), '-', ''), ' ', ''), '.', '') LIKE LOWER(:clean_term)
+            LIMIT 1
+        """
+        app_result = db.execute_query(app_query, {"clean_term": f"%{clean_term}%"})
+        if app_result.get("error"):
+            return {"error": app_result["error"]}
+
+        if app_result["data"]:
+            row = app_result["data"][0]
             case = {
                 "case_id": row["case_id"],
                 "case_number": row["case_number"],
