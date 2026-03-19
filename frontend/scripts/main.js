@@ -52,7 +52,6 @@ class UIService {
     document.getElementById('results').innerHTML = 
       `<div style="background: #fff3cd; border: 1px solid #ffeaa7; padding: 15px; border-radius: 8px; margin: 20px 0;">
         <strong>⚠️ API Connection Issue</strong><br>
-        Make sure your Flask backend is running on http://localhost:5000<br>
         Run: <code>python app.py</code>
       </div>`;
   }
@@ -242,34 +241,43 @@ class AppController {
   static async runDetailedSearch() {
     const term = document.getElementById('detailSearch').value.trim();
     if (!term) {
-      alert('Please enter a case number.');
-      return;
+        alert('Please enter a case or patent number.');
+        return;
     }
 
     UIService.showLoading();
 
     try {
-      const data = await APIService.get(CONFIG.ENDPOINTS.detailedSearch, { search_term: term });
-      
-      if (!data.case_info) {
+        const data = await APIService.get(CONFIG.ENDPOINTS.detailedSearch, { search_term: term });
+
+        if (data.source === 'not_found') {
+            UIService.hideLoading();
+            document.getElementById('results').innerHTML =
+                '<p class="no-results">No matching record found in University Database or USPTO.</p>';
+            return;
+        }
+
+        // Build source badge
+        const sourceBadge = data.source === 'university'
+            ? `<span class="source-badge source-university">🎓 University Database</span>`
+            : `<span class="source-badge source-uspto">🏛️ USPTO Public Database</span>`;
+
+        let html = `<h3>Results for: <em>${term}</em> ${sourceBadge}</h3>`;
+
+        if (data.source === 'university') {
+            html += DataFormatter.buildCaseInfoTable(data.case_info);
+            html += DataFormatter.buildPatentsTable(data.patents);
+            html += DataFormatter.buildTrademarksTable(data.trademarks);
+            html += DataFormatter.buildInventorsTable(data.inventors);
+        } else {
+            html += DataFormatter.buildUSPTOTable(data.uspto_data);
+        }
+
         UIService.hideLoading();
-        document.getElementById('results').innerHTML = 
-          '<p class="no-results">No matching case found.</p>';
-        return;
-      }
+        document.getElementById('results').innerHTML = html;
 
-      const html = `
-        <h3>Results for: ${term}</h3>
-        ${DataFormatter.buildCaseInfoTable(data.case_info)}
-        ${DataFormatter.buildPatentsTable(data.patents)}
-        ${DataFormatter.buildTrademarksTable(data.trademarks)}
-        ${DataFormatter.buildInventorsTable(data.inventors)}
-      `;
-
-      UIService.hideLoading();
-      document.getElementById('results').innerHTML = html;
     } catch (error) {
-      UIService.showError(error.message);
+        UIService.showError(error.message);
     }
   }
 
