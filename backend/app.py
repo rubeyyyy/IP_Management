@@ -2,6 +2,8 @@ from fastapi import FastAPI, Query, Request, HTTPException
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from dbmanager import DatabaseManager
+import re
+from connectuspto import search_uspto
 from models import CaseCreate, PatentCreate, TrademarkCreate, InventorCreate, PatentInventorCreate, PublicationCreate, StatusUpdateRequest
 import os
 from datetime import datetime, timedelta
@@ -493,15 +495,19 @@ def custom_query(
 #Search by case or patent numbers or application number 
 import re
 
+
+
 @app.get("/api/detailed-search")
 async def detailed_search(search_term: str):
     clean_term = re.sub(r'[^a-zA-Z0-9]', '', search_term)
     results = {
         "search_term": search_term,
+        "source": None,    
         "case_info": None,
         "patents": [],
         "trademarks": [],
-        "inventors": []
+        "inventors": [],
+        "uspto_data" : None
     }
 
     # First: try to match case_number
@@ -566,6 +572,7 @@ async def detailed_search(search_term: str):
             }
 
     if case:
+        results["source"]= "university"
         results["case_info"] = case
         case_id = case["case_id"]
 
@@ -599,6 +606,17 @@ async def detailed_search(search_term: str):
             if inventors_result["data"]:
                 results["inventors"] = inventors_result["data"]
 
+        return results
+    
+    #fall back to uspto
+    uspto_data = await search_uspto(search_term)
+    if uspto_data:
+        results["source"] = "uspto"
+        results["uspto_data"] = uspto_data
+        return results
+
+    #not found anywhere
+    results["source"] = "not_found"
     return results
 
 #Change Status Page
