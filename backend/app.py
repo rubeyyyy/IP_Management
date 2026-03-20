@@ -510,6 +510,7 @@ async def detailed_search(search_term: str):
         "uspto_data" : None
     }
 
+    print("------searching in our db--------------")
     # First: try to match case_number
     case_query = """
         SELECT * FROM cases
@@ -607,12 +608,14 @@ async def detailed_search(search_term: str):
                 results["inventors"] = inventors_result["data"]
 
         return results
-    
+    print("--------------------vetenaaaaaa--------------")
+    print("---------------------uspto ma khojniiii-------------------")
     #fall back to uspto
     uspto_data = await search_uspto(search_term)
     if uspto_data:
         results["source"] = "uspto"
         results["uspto_data"] = uspto_data
+        print("------------------uspto ma vetyoooo------------------")
         return results
 
     #not found anywhere
@@ -646,8 +649,6 @@ def change_status(request: StatusUpdateRequest):
 
     else:
         return {"success": False, "message": "Invalid type. Use 'case' or 'patent'."}
-
-
 # ----------------- Run -----------------
 if __name__ == "__main__":
     import uvicorn
