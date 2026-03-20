@@ -514,6 +514,26 @@
             .hamburger.active span:nth-child(3) {
                 transform: rotate(-45deg) translate(8px, -8px);
             }
+
+            .source-badge {
+                display: inline-block;
+                padding: 3px 10px;
+                border-radius: 12px;
+                font-size: 0.78rem;
+                font-weight: 600;
+                vertical-align: middle;
+                margin-left: 8px;
+            }
+            .source-university {
+                background: #e8f4e8;
+                color: #2d6a2d;
+                border: 1px solid #a3d1a3;
+            }
+            .source-uspto {
+                background: #e8eef8;
+                color: #1a3a6b;
+                border: 1px solid #a3bde0;
+            }
         }
         
 

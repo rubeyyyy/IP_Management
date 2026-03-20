@@ -118,6 +118,29 @@ class DataFormatter {
     `;
   }
 
+  static buildUSPTOTable(d) {
+    if (!d) return '';
+    const inventors = Array.isArray(d.inventors) ? d.inventors.join(', ') : '—';
+    return `
+        <div class="result-section">
+            <h4>Patent Details <span class="source-badge source-uspto">USPTO</span></h4>
+            <table class="result-table">
+                <tbody>
+                    <tr><th>Title</th><td>${d.title || '—'}</td></tr>
+                    <tr><th>Patent Number</th><td>${d.patent_number || '—'}</td></tr>
+                    <tr><th>Application Number</th><td>${d.application_number || '—'}</td></tr>
+                    <tr><th>Status</th><td>${d.status || '—'}</td></tr>
+                    <tr><th>Filing Date</th><td>${d.filing_date || '—'}</td></tr>
+                    <tr><th>Grant Date</th><td>${d.grant_date || '—'}</td></tr>
+                    <tr><th>Inventors</th><td>${inventors}</td></tr>
+                    <tr><th>Assignee</th><td>${d.assignee || '—'}</td></tr>
+                    ${d.abstract ? `<tr><th>Abstract</th><td>${d.abstract}…</td></tr>` : ''}
+                </tbody>
+            </table>
+        </div>
+    `;
+  }
+  
   static buildPatentsTable(patents) {
     if (!patents.length) return '<p class="no-results">No patents found.</p>';
 
@@ -280,7 +303,7 @@ class AppController {
         UIService.showError(error.message);
     }
   }
-
+  
   static async fetchPatentsByCountry() {
     try {
       const data = await APIService.get(CONFIG.ENDPOINTS.patentsByCountry);

@@ -7,3 +7,6 @@ db/
 
 #pycache
 backend/__pycache__/
+
+
+.env
