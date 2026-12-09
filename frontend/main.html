@@ -1,141 +1,114 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IP Portfolio Management System</title>
-    <link rel="stylesheet" href="dashboard.css">
-        
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard | IP Portfolio</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="dashboard.css">
+  <script src="scripts/boot.js" data-page="main.js" defer></script>
 </head>
 <body>
+  <nav class="navbar" aria-label="Main navigation">
+    <a href="main.html" class="navbar-brand">IP Portfolio</a>
+    <button type="button" class="hamburger" id="hamburger" aria-label="Toggle navigation"
+            aria-controls="navbarMenu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+    <ul class="navbar-menu" id="navbarMenu">
+      <li><a href="main.html" aria-current="page">Dashboard</a></li>
+      <li><a href="form.html">Add to Database</a></li>
+      <li><a href="changestatus.html">Change Status</a></li>
+      <li><a href="main.html#reports">Reports</a></li>
+    </ul>
+  </nav>
 
-    <!-- Navigation Bar -->
-    <nav class="navbar">
-        <a href="#" class="navbar-brand">IP Portfolio</a>
-        <div class="hamburger" id="hamburger">
-            <span></span>
-            <span></span>
-            <span></span>
-        </div>
-        <ul class="navbar-menu" id="navbarMenu">
-            <li><a href="main.html" class="active">Dashboard</a></li>
-            <li><a href="form.html">Add to Database</a></li>
-            <li><a href="changestatus.html">Change Status</a></li>
-            <li><a href="#">Reports</a></li>
-            <li><a href="#">Settings</a></li>
-        </ul>
-    </nav>
-
-    <div class="container">
-        <div class="header">
-            <h1>IP Portfolio</h1>
-            <p>Query and analyze your intellectual property database</p>
-           
-        </div>
-        <!-- <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-            <a href="form.html" class="btn add-db-btn">Add to Database</a>
-            <a href="changestatus.html" class="btn add-db-btn">Change Status</a>
-        </div> -->
-        <div class="stats-grid">
-            <div class="stat-card">
-                <div class="stat-number" id="totalCases">0</div>
-                <div class="stat-label">Total Cases</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-number" id="patents">0</div>
-                <div class="stat-label">Total Patents</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-number" id="trademarks">0</div>
-                <div class="stat-label">Trademarks</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-number" id="inventors">0</div>
-                <div class="stat-label">Inventors</div>
-            </div>
-        </div>
-
-        <div class="dashboard">
-            <div class="query-panel">
-                <h2>Query Builder</h2>
-                
-                <div class="query-section">
-                    <h3>Quick Queries</h3>
-                    <div class="query-buttons">
-                        <button class="query-btn" onclick="fetchExpiringPatents('expiringSoon')">
-                            Expiring Soon
-                        </button>
-                        <button class="query-btn" onclick="fetchPatentsByCountry('PatentsByCountry')">
-                            Patents by Country
-                        </button>
-                        <button class="query-btn" onclick="fetchTopInventors('topInventors')">
-                            Top Inventors
-                        </button>
-                        <button class="query-btn" onclick="fetchRecentFilings('recentFilings')">
-                            Recent Filings
-                        </button>
-                    </div>
-                </div>
-
-                <div class="query-section">
-                    <h3>Custom Search</h3>
-                    <select class="query-input" id="tableSelect">
-                        <option value="">Select Table</option>
-                        <option value="patents">Patents</option>
-                        <option value="trademarks">Trademarks</option>
-                        <option value="cases">Cases</option>
-                    </select>
-                    
-                    <input type="text" class="query-input" id="searchTerm" placeholder="Search term...">
-                    
-                    <select class="query-input" id="statusFilter">
-                        <option value="">All Statuses</option>
-                        <option value="Active">Active</option>
-                        <option value="Current">Current</option>
-                        <option value="Inactive">Inactive</option>
-                        <option value="Allowed">Allowed</option>
-                        <option value="Pending">Pending</option>
-                        <option value="Expired">Expired</option>
-                        <option value="Abandoned">Abandoned</option>
-                        <option value="Granted">Granted</option>
-                        <option value="Nationalized">Nationalized</option>
-                        <option value="Converted">Converted</option>
-                    </select>
-                    
-                    <button class="execute-btn" onclick="runCustomQuery()">
-                        Execute Query
-                    </button>
-                </div>
-
-                <div class="query-section">
-                    <h3>Search by Case Number or Patent Number</h3>
-                    <input type="text" class="query-input" id="detailSearch" placeholder="Enter case number or patent number">
-                    <button class="execute-btn" onclick="runDetailedSearch()">Search All Related</button>
-                </div>
-
-                <!-- <div class="custom-query">
-                    <h3>Advanced SQL Query</h3>
-                    <textarea class="query-input" id="sqlQuery" rows="4" placeholder="Enter your SQL query here..."></textarea>
-                    <button class="execute-btn" onclick="runSQLQuery()">
-                        Run SQL
-                    </button>
-                </div> -->
-            </div>
-
-            <div class="results-panel">
-                <h2>Query Results</h2>
-                <div class="loading" id="loading">
-                    <div class="spinner"></div>
-                    <p>Executing query...</p>
-                </div>
-                <div id="results">
-                    <p class="no-results">Select a query to view results</p>
-                </div>
-            </div>
-        </div>
+  <div class="connection-status" id="connection-status" hidden>
+    <p data-connection-message role="status"></p>
+    <div class="connection-actions">
+      <button type="button" class="button button-secondary" hidden>Retry connection</button>
+      <a href="http://127.0.0.1:5000/" hidden>Open the local app</a>
     </div>
+  </div>
 
-    <script src="scripts/main.js"></script>
+  <main inert class="container dashboard-page">
+    <header class="page-heading">
+      <h1>IP Portfolio</h1>
+    </header>
+
+    <dl class="stats-grid" aria-label="Portfolio statistics">
+      <div class="stat-card"><dt>Total Cases</dt><dd id="totalCases">—</dd></div>
+      <div class="stat-card"><dt>Total Patents</dt><dd id="patents">—</dd></div>
+      <div class="stat-card"><dt>Trademarks</dt><dd id="trademarks">—</dd></div>
+      <div class="stat-card"><dt>Active Inventors</dt><dd id="inventors">—</dd></div>
+    </dl>
+    <p id="dashboard-status" class="feedback" role="status"></p>
+
+    <div class="dashboard">
+      <aside class="panel query-panel" aria-label="Portfolio queries">
+        <section class="query-section" id="reports" aria-labelledby="reports-heading">
+          <h2 id="reports-heading">Reports</h2>
+          <div class="query-buttons">
+            <button type="button" class="button button-primary query-btn" data-report="expiring">Expiring Soon</button>
+            <button type="button" class="button button-primary query-btn" data-report="countries">Patents by Country</button>
+            <button type="button" class="button button-primary query-btn" data-report="inventors">Top Inventors</button>
+            <button type="button" class="button button-primary query-btn" data-report="recent">Recent Filings</button>
+          </div>
+        </section>
+
+        <form class="query-section" id="detail-search-form" aria-labelledby="detail-heading">
+          <h2 id="detail-heading">Find a Record</h2>
+          <label for="detail-mode">Search by</label>
+          <select class="form-control" id="detail-mode" name="mode">
+            <option value="number">Case, patent, or application number</option>
+            <option value="inventor">Inventor name</option>
+          </select>
+          <label for="detailSearch" id="detail-term-label">Case, patent, or application number</label>
+          <input type="search" class="form-control" id="detailSearch" name="search_term" required>
+          <button class="button button-primary" type="submit">Search Related Records</button>
+        </form>
+
+        <form class="query-section" id="custom-search-form" aria-labelledby="custom-heading">
+          <h2 id="custom-heading">Custom Search</h2>
+          <label for="tableSelect">Records</label>
+          <select class="form-control" id="tableSelect" name="table" required>
+            <option value="">Select a record type</option>
+            <option value="patents">Patents</option>
+            <option value="trademarks">Trademarks</option>
+            <option value="cases">Cases</option>
+          </select>
+          <label for="searchTerm">Search term</label>
+          <input type="search" class="form-control" id="searchTerm" name="search_term">
+          <label for="statusFilter">Status</label>
+          <input type="search" class="form-control" id="statusFilter" name="status" list="status-options"
+                 placeholder="All statuses">
+          <datalist id="status-options">
+            <option value="Active"><option value="Allowed"><option value="Abandoned">
+            <option value="Closed"><option value="Current"><option value="Converted">
+            <option value="Expired"><option value="Granted"><option value="Inactive">
+            <option value="Nationalized"><option value="On Hold"><option value="Pending">
+          </datalist>
+          <button class="button button-primary" type="submit">Search</button>
+        </form>
+      </aside>
+
+      <section class="panel results-panel" aria-labelledby="results-heading">
+        <header class="results-heading">
+          <h2 id="results-heading">Query Results</h2>
+          <div class="export-actions" id="export-actions" role="group" aria-label="Export results" hidden>
+            <span>Export</span>
+            <button type="button" class="button button-secondary" data-export="csv">CSV</button>
+            <button type="button" class="button button-secondary" data-export="pdf">PDF</button>
+            <button type="button" class="button button-secondary" data-export="xlsx">Excel (.xlsx)</button>
+          </div>
+        </header>
+        <p id="export-status" class="feedback" role="status"></p>
+        <p id="loading" class="feedback" role="status" hidden>Loading results…</p>
+        <div id="results" aria-live="polite">
+          <p class="empty-state">Choose a report or search for a record.</p>
+        </div>
+      </section>
+    </div>
+  </main>
 </body>
 </html>
-

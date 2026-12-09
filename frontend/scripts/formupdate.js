@@ -1,160 +1,156 @@
-        // API Configuration
-        const API_BASE_URL = 'http://localhost:5000/api';
+import { requestAPI } from './api.js';
+import { formValues, monitorConnection, saveForm } from './common.js';
 
-        // Show/hide tabs
-        function showTab(tabName) {
-            // Hide all tab contents
-            document.querySelectorAll('.tab-content').forEach(tab => {
-                tab.classList.remove('active');
-            });
-            
-            // Remove active class from all tabs
-            document.querySelectorAll('.tab').forEach(tab => {
-                tab.classList.remove('active');
-            });
-            
-            // Show selected tab
-            document.getElementById(`${tabName}-tab`).classList.add('active');
-            
-            // Add active class to clicked tab
-            event.target.classList.add('active');
-            
-            // Load cases for dropdowns if needed
-            if (tabName === 'patents' || tabName === 'trademarks') {
-                loadCases();
-            }
-        }
+const status = document.getElementById('alert-container');
+const tabList = document.querySelector('[role="tablist"]');
+const tabs = [...tabList.querySelectorAll('[role="tab"]')];
+const inventorEntries = document.getElementById('inventors-container');
+const inventorTemplate = document.getElementById('inventor-template');
+const optionRequests = new Map();
 
-        // API Helper Functions
-        async function apiPost(endpoint, data) {
-            try {
-                const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify(data)
-                });
-                return await response.json();
-            } catch (error) {
-                return { error: error.message };
-            }
-        }
+const routes = {
+  'case-form': { path: '/AddCases', message: 'Case saved', invalidate: '/cases' },
+  'patent-form': { path: '/AddPatents', message: 'Patent saved', invalidate: '/patents' },
+  'trademark-form': { path: '/AddTrademarks', message: 'Trademark saved' },
+  'inventor-form': { path: '/patents/add-inventors', message: 'Inventors saved and linked' },
+  'publication-form': { path: '/AddPublications', message: 'Publication saved' }
+};
 
-        async function apiGet(endpoint) {
-            try {
-                const response = await fetch(`${API_BASE_URL}${endpoint}`);
-                return await response.json();
-            } catch (error) {
-                return { error: error.message };
-            }
-        }
+function showFeedback(message = '', className = '') {
+  status.textContent = message;
+  status.className = className ? `feedback ${className}` : 'feedback';
+}
 
-        // Show alerts
-        function showAlert(message, type = 'success') {
-            const alertContainer = document.getElementById('alert-container');
-            const alertClass = type === 'success' ? 'alert-success' : 'alert-error';
-            
-            alertContainer.innerHTML = `
-                <div class="alert ${alertClass}">
-                    ${message}
-                </div>
-            `;
-            
-            // Auto-hide after 5 seconds
-            setTimeout(() => {
-                alertContainer.innerHTML = '';
-            }, 5000);
-        }
+function loadOptions(path) {
+  if (!optionRequests.has(path)) {
+    const request = requestAPI(path)
+      .then(result => result.data)
+      .catch(error => {
+        if (optionRequests.get(path) === request) optionRequests.delete(path);
+        throw error;
+      });
+    optionRequests.set(path, request);
+  }
+  return optionRequests.get(path);
+}
 
-        // Reset form
-        function resetForm(formId) {
-            document.getElementById(formId).reset();
-            document.getElementById('alert-container').innerHTML = '';
-        }
+async function populateOptions(tab, showError = true) {
+  const panel = tab.getAttribute('aria-controls');
+  const usesCases = ['patents-tab', 'trademarks-tab'].includes(panel);
+  const usesPatents = ['inventors-tab', 'publications-tab'].includes(panel);
+  try {
+    if (usesCases) {
+      const cases = await loadOptions('/cases');
+      document.getElementById('case-options').replaceChildren(...cases
+        .filter(record => record.case_number)
+        .map(record => new Option(record.country ?? '', record.case_number)));
+    }
+    if (usesPatents) {
+      const patents = await loadOptions('/patents');
+      const select = document.querySelector(`#${panel} .patent-selector`);
+      const selection = select.value;
+      select.replaceChildren(new Option(patents.length ? 'Select a patent' : 'No patents available', ''), ...patents.map(patent => {
+        const label = [
+          patent.patent_number || patent.application_number,
+          patent.patent_name,
+          patent.case_number,
+          'ID ' + patent.patent_id
+        ].filter(Boolean).join(' · ');
+        return new Option(label, patent.patent_id);
+      }));
+      select.value = [...select.options].some(option => option.value === selection) ? selection : '';
+    }
+  } catch (error) {
+    if (showError && tab.getAttribute('aria-selected') === 'true') showFeedback(error.message, 'error');
+  }
+}
 
-        // Load cases for dropdowns
-        async function loadCases() {
-            const result = await apiGet('/cases');
-            
-            if (result.data) {
-                const patentSelect = document.getElementById('patent_case_id');
-                const trademarkSelect = document.getElementById('trademark_case_id');
-                
-                // Clear existing options
-                patentSelect.innerHTML = '<option value="">Select Case</option>';
-                trademarkSelect.innerHTML = '<option value="">Select Case</option>';
-                
-                // Add case options
-                result.data.forEach(case_ => {
-                    const option = `<option value="${case_.case_id}">${case_.case_number} - ${case_.country}</option>`;
-                    patentSelect.innerHTML += option;
-                    trademarkSelect.innerHTML += option;
-                });
-            }
-        }
+function activateTab(selected, focus = false) {
+  for (const tab of tabs) {
+    const active = tab === selected;
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+  }
+  if (focus) selected.focus();
+  showFeedback();
+  populateOptions(selected);
+}
 
-        // Form Handlers
-        document.getElementById('case-form').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const formData = new FormData(this);
-            const data = Object.fromEntries(formData.entries());
-            
-            const result = await apiPost('/AddCases', data);
-            
-            if (result.success) {
-                showAlert('✅ Case added successfully!');
-                this.reset();
-                loadCases(); // Refresh case dropdowns
-            } else {
-                showAlert(`❌ Error: ${result.error}`, 'error');
-            }
-        });
+tabList.addEventListener('click', event => {
+  const tab = event.target.closest('[role="tab"]');
+  if (tab) activateTab(tab);
+});
 
-        document.getElementById('patent-form').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const formData = new FormData(this);
-            const data = Object.fromEntries(formData.entries());
-            
-            const result = await apiPost('/AddPatents', data);
-            
-            if (result.success) {
-                showAlert('✅ Patent added successfully!');
-                this.reset();
+tabList.addEventListener('keydown', event => {
+  const index = tabs.indexOf(event.target);
+  if (index < 0) return;
+  const targets = {
+    ArrowLeft: (index + tabs.length - 1) % tabs.length,
+    ArrowRight: (index + 1) % tabs.length,
+    Home: 0,
+    End: tabs.length - 1
+  };
+  if (!Object.hasOwn(targets, event.key)) return;
+  event.preventDefault();
+  activateTab(tabs[targets[event.key]], true);
+});
 
-            } else {
-                showAlert(`❌ Error: ${result.error}`, 'error');
-            }
-        });
-        document.getElementById('trademark-form').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const formData = new FormData(this);
-            const data = Object.fromEntries(formData.entries());
-            
-            const result = await apiPost('/AddTrademarks', data);
-            
-            if (result.success) {
-                showAlert('✅ Trademark added successfully!');
-                this.reset();
+function addInventor(focus = false) {
+  inventorEntries.append(inventorTemplate.content.cloneNode(true));
+  if (focus) inventorEntries.lastElementChild.querySelector('[name="inventor_name"]').focus();
+}
 
-            } else {
-                showAlert(`❌ Error: ${result.error}`, 'error');
-            }
-        });
+const addButton = document.querySelector('[data-add-inventor]');
+addButton.addEventListener('click', () => addInventor(true));
+inventorEntries.addEventListener('click', event => {
+  const button = event.target.closest('.remove-inventor');
+  if (!button || inventorEntries.children.length < 2) return;
+  button.closest('fieldset').remove();
+  addButton.focus();
+});
 
+function entryValues(form) {
+  if (form.id !== 'inventor-form') return formValues(form);
 
-        function addInventor() {
-            const container = document.getElementById("inventors-container");
-            const newEntry = document.createElement("div");
-            newEntry.classList.add("inventor-entry");
-            newEntry.innerHTML = `
-                <br>
-                <input type="text" name="inventor_name[]" placeholder="Inventor Name" class="form-control" required>
-                <input type="text" name="email[]" placeholder="Email" class="form-control" required>
-                <input type="checkbox" name="lead_inventor[]" value="0"> Lead Inventor
-            `;
-            container.appendChild(newEntry);
-        }
+  return {
+    patent_id: Number(form.elements.patent_id.value),
+    inventors: [...inventorEntries.children].map(entry => ({
+      inventor_name: entry.querySelector('[name="inventor_name"]').value.trim(),
+      email: entry.querySelector('[name="email"]').value.trim() || null,
+      is_lead_inventor: entry.querySelector('[name="is_lead_inventor"]').checked
+    }))
+  };
+}
+
+for (const [id, { path, message, invalidate }] of Object.entries(routes)) {
+  const form = document.getElementById(id);
+
+  form.addEventListener('reset', () => {
+    if (id === 'inventor-form') {
+      inventorEntries.replaceChildren();
+      addInventor();
+    }
+    if (!form.closest('[role="tabpanel"]').hidden) showFeedback();
+  });
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    saveForm(form, async () => {
+      const panel = form.closest('[role="tabpanel"]');
+      const body = entryValues(form);
+      showFeedback('Saving…');
+      try {
+        await requestAPI(path, { body });
+        optionRequests.delete(invalidate);
+        form.reset();
+        if (!panel.hidden) showFeedback(message, 'success');
+      } catch (error) {
+        if (!panel.hidden) showFeedback(error.message, 'error');
+      }
+    });
+  });
+}
+
+addInventor();
+monitorConnection(() => populateOptions(tabs.find(tab => tab.getAttribute('aria-selected') === 'true'), false));

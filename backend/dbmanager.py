@@ -1,6 +1,8 @@
 from contextlib import contextmanager
 import sqlite3
+from base64 import b64encode
 from datetime import datetime
+from pathlib import Path
 
 class DatabaseManager:
     def __init__(self, database_path):
@@ -9,13 +11,13 @@ class DatabaseManager:
     @contextmanager
     def get_connection(self):
         """Context manager for database connections"""
-        conn = sqlite3.connect(self.database_path)
+        uri = Path(self.database_path).resolve().as_uri() + "?mode=rw"
+        conn = sqlite3.connect(uri, uri=True)
+        conn.execute("PRAGMA foreign_keys = ON")
         conn.row_factory = sqlite3.Row
+        conn.create_function("CASEFOLD", 1, lambda value: value.casefold() if value else "", deterministic=True)
         try:
             yield conn
-        except Exception as e:
-            conn.rollback()
-            raise e
         finally:
             conn.close()
 
@@ -44,8 +46,10 @@ class DatabaseManager:
                             try:
                                 dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
                                 row_dict[columns[i]] = dt.isoformat()
-                            except:
+                            except ValueError:
                                 row_dict[columns[i]] = value
+                        elif isinstance(value, bytes):
+                            row_dict[columns[i]] = b64encode(value).decode("ascii")
                         else:
                             row_dict[columns[i]] = value
                     result.append(row_dict)

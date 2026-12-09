@@ -1,59 +1,57 @@
-const modal = document.getElementById('confirmModal');
-    const confirmBtn = document.getElementById('confirmBtn');
-    const cancelBtn = document.getElementById('cancelBtn');
-    const resultDiv = document.getElementById('result');
-    let pendingData = null;
+import { requestAPI } from './api.js';
+import { formValues, monitorConnection, saveForm } from './common.js';
 
-    document.getElementById('statusForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      
-      const type = document.getElementById('type').value;
-      const number = document.getElementById('number').value;
-      const status = document.getElementById('status').value;
+const form = document.getElementById('statusForm');
+const dialog = document.getElementById('confirmModal');
+const result = document.getElementById('result');
+const type = form.elements.type;
+const number = form.elements.number;
+let pendingUpdate;
 
-      pendingData = {
-        type: type,
-        number: number,
-        status: status
-      };
+function showResult(message = '', state = '') {
+  result.textContent = message;
+  result.className = state ? `feedback ${state}` : 'feedback';
+}
 
-      document.getElementById('confirmMessage').textContent = 
-        `Are you sure you want to update this ${type} (${number}) status to "${status}"?`;
-      
-      modal.style.display = 'block';
-      resultDiv.textContent = '';
-      resultDiv.className = '';
-    });
+type.addEventListener('change', () => {
+  document.getElementById('number-label').textContent = type.selectedOptions[0].textContent;
+  number.inputMode = type.value === 'patent_id' ? 'numeric' : 'text';
+});
 
-    confirmBtn.addEventListener('click', async () => {
-      modal.style.display = 'none';
-      
-      try {
-        const response = await fetch('http://localhost:5000/api/change-status', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(pendingData)
-        });
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  if (form.hasAttribute('aria-busy') || dialog.open) return;
 
-        const result = await response.json();
-        resultDiv.textContent = result.message;
-        resultDiv.className = result.success ? 'success' : 'error';
-      } catch (error) {
-        resultDiv.textContent = 'Error: Could not connect to server';
-        resultDiv.className = 'error';
-      }
-      
-      pendingData = null;
-    });
+  pendingUpdate = formValues(form);
+  if (!pendingUpdate.number || !pendingUpdate.status) {
+    showResult('Enter the record number and its new status.', 'error');
+    return;
+  }
 
-    cancelBtn.addEventListener('click', () => {
-      modal.style.display = 'none';
-      pendingData = null;
-    });
+  showResult();
+  document.getElementById('confirmMessage').textContent =
+    `Update ${type.selectedOptions[0].textContent.toLowerCase()} ${pendingUpdate.number} to “${pendingUpdate.status}”?`;
+  dialog.returnValue = '';
+  dialog.showModal();
+});
 
-    window.addEventListener('click', (e) => {
-      if (e.target === modal) {
-        modal.style.display = 'none';
-        pendingData = null;
-      }
-    });
+dialog.querySelector('form').addEventListener('submit', event => {
+  event.preventDefault();
+  const confirmed = event.submitter?.value === 'confirm';
+  dialog.close();
+  const body = pendingUpdate;
+  pendingUpdate = undefined;
+  if (!confirmed || !body) return;
+
+  saveForm(form, async () => {
+    showResult('Saving…');
+    try {
+      const response = await requestAPI('/change-status', { body });
+      showResult(response.message, 'success');
+    } catch (error) {
+      showResult(error.message, 'error');
+    }
+  });
+});
+
+monitorConnection();
