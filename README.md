@@ -64,7 +64,7 @@ The standard startup command listens on `127.0.0.1:5000`. For shared access, con
 
 SQLite stores cases, patents, trademarks, inventors, publications, and inventor-to-patent links. A patent can have several inventors. Lead status and inventor order belong to the link between an inventor and a specific patent. Applications can have publication numbers before they receive a grant number.
 
-The master CSV reconciliation was performed separately from the application. Startup never imports the CSV. In the last reconciliation, **108 of 133 CSV identifiers** were found in the database and **25** remained unmatched. Some inventor links and populated field conflicts also require manual review. Keep the import log and backup with the handover materials if they are available, and use a database copy for future import testing.
+
 
 ## Project layout
 
